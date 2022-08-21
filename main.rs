@@ -1,8 +1,8 @@
 use cgmath::conv::array4x4;
 use cgmath::{Euler, Matrix4, Rad, SquareMatrix, Vector3, Vector4, Zero};
-use glium::glutin::event::{ self, Event, VirtualKeyCode, WindowEvent };
+use glium::glutin::event::{self, Event, VirtualKeyCode, WindowEvent};
 use glium::glutin::event_loop::ControlFlow;
-use glium::{Display, Program, Surface, uniform};
+use glium::{uniform, Display, Program, Surface};
 use instant::Duration;
 use mandelwow_lib::*;
 use std::f32::consts::PI;
@@ -85,8 +85,7 @@ impl World {
 
         World {
             mandelwow_program,
-            mandelwow_bbox: BoundingBox::new(
-                display, &mandelwow_bounds, bounding_box_program),
+            mandelwow_bbox: BoundingBox::new(display, &mandelwow_bounds, bounding_box_program),
             mandelwow_bounds,
             bounding_box_enabled: true,
 
@@ -99,12 +98,7 @@ impl World {
         }
     }
 
-    fn draw_frame(
-        &self,
-        display: &Display,
-        camera: &support::camera::CameraState,
-        t: f32,
-    ) {
+    fn draw_frame(&self, display: &Display, camera: &support::camera::CameraState, t: f32) {
         let perspview = camera.get_perspview();
 
         let hit_delta = t - self.hit_time;
@@ -186,7 +180,6 @@ impl World {
         frame.finish().unwrap();
     }
 }
-
 
 #[cfg(target_os = "emscripten")]
 #[allow(non_camel_case_types)]
@@ -293,7 +286,7 @@ fn main() {
                 match cause {
                     event::StartCause::ResumeTimeReached { .. } | event::StartCause::Init => {
                         // FIXME
-                    },
+                    }
                     _ => {}
                 }
             }
@@ -318,7 +311,9 @@ fn main() {
                                         let fs = if fullscreen {
                                             // let monitor_handle = display.gl_window().window()
                                             //    .available_monitors().next().unwrap();
-                                            Some(glium::glutin::window::Fullscreen::Borderless(None))
+                                            Some(glium::glutin::window::Fullscreen::Borderless(
+                                                None,
+                                            ))
                                         } else {
                                             None
                                         };
@@ -331,7 +326,7 @@ fn main() {
                     }
                     _ => (),
                 }
-            },
+            }
             _ => (),
         }
     });

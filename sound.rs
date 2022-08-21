@@ -4,7 +4,6 @@ use sdl2::audio::{AudioCallback, AudioDevice, AudioSpecDesired};
 use std::fs::File;
 use std::io::Read;
 
-
 const SAMPLE_RATE: i32 = 48000;
 
 struct XmCallback {
@@ -30,15 +29,15 @@ fn play_xm(raw_xm: &[u8]) -> SoundPlayer {
     let desired_spec = AudioSpecDesired {
         freq: Some(SAMPLE_RATE),
         channels: Some(2),
-        samples: Some(4096),  // 85ms
+        samples: Some(4096), // 85ms
     };
-    let device = sdl_audio.open_playback(None, &desired_spec, |actual_spec| {
-        let xm = XMContext::new(raw_xm, actual_spec.freq as u32).unwrap();
+    let device = sdl_audio
+        .open_playback(None, &desired_spec, |actual_spec| {
+            let xm = XMContext::new(raw_xm, actual_spec.freq as u32).unwrap();
 
-        XmCallback {
-            xm: xm,
-        }
-    }).unwrap();
+            XmCallback { xm: xm }
+        })
+        .unwrap();
 
     device.resume();
 
@@ -54,10 +53,10 @@ pub fn start() -> SoundPlayer {
             let mut xm = Vec::new();
             f.read_to_end(&mut xm).unwrap();
             return play_xm(&xm);
-        },
+        }
         Result::Err(err) => {
             println!("Couldn't open module {}: {:?}", filename, err);
-        },
+        }
     }
     SoundPlayer { device: None }
 }
