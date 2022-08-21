@@ -260,12 +260,9 @@ fn main() {
     let context = glutin::ContextBuilder::new()
         //.with_gl_profile(glutin::GlProfile::Core)
         //.with_gl(glutin::GlRequest::Specific(glutin::Api::WebGl, (2, 0)))
-        .with_gl(glutin::GlRequest::Specific(
-            glutin::Api::OpenGlEs,
-            (3, 0),
-        ))
-        //.with_gl(glutin::GlRequest::Specific(glutin::Api::OpenGl, (4, 0)))
+        .with_gl(glutin::GlRequest::Specific(glutin::Api::OpenGlEs, (3, 2)))
         //.with_depth_buffer(24)
+        //.with_pixel_format(30, 2)
         .with_vsync(true);
 
     let display = glium::Display::new(window, context, &event_loop).unwrap();

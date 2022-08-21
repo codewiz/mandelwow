@@ -14,22 +14,26 @@ opt-level = 3
 
 [dependencies]
 cgmath = "*"
-#gleam = "*"
-glium = "0.30"
-glutin = "0.27"
-winit = { version = "0.25", features = ["web-sys"] }
+glium = "0.32"
+glutin = "0.29"
 image = { version = "*", features = ["png_codec"], optional = true }
 instant = { version = "0.1", features = ["wasm-bindgen"] }
-libxm = "1.0.0"
 rust-rocket = { path = "rust-rocket", optional = true }
 rand = "*"
-sdl2 = "*"
 
 [features]
 default = ["image", "logging"]
 min = []
 logging = []
 editor = ["rust-rocket"]
+
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libxm = "1.0.0"
+sdl2 = "*"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "*", features = ["js"] }
 
 #[replace]
 #"glutin:0.7.4" = { path = "/home/bernie/src/glutin" }
