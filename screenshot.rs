@@ -1,5 +1,7 @@
+use crate::Display;
+
 #[cfg(feature = "image")]
-pub fn take_screenshot(display : &glium::Display) {
+pub fn take_screenshot(display : &Display) {
     let image: glium::texture::RawImage2d<'_, u8> = display.read_front_buffer().unwrap();
     let image = image::ImageBuffer::from_raw(image.width, image.height, image.data.into_owned()).unwrap();
     let image = image::DynamicImage::ImageRgba8(image).flipv().to_rgb();

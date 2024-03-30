@@ -13,3 +13,5 @@ pub use crate::cube::Cube;
 pub use crate::shaded_cube::ShadedCube;
 pub use crate::text::Text;
 pub use crate::timer::Timer;
+
+pub type Display = glium::Display<glutin::surface::WindowSurface>;

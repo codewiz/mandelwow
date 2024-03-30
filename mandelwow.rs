@@ -1,9 +1,10 @@
 // Wow. Such fractal.
 
+use crate::Display;
 use crate::cube::Cube;
 use glium;
 use glium::index::PrimitiveType;
-use glium::{Display, Program, Surface, implement_vertex, uniform};
+use glium::{Program, Surface, implement_vertex, uniform};
 use crate::support;
 
 /*

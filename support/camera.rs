@@ -1,7 +1,7 @@
 use cgmath::{Matrix4, Vector4};
 use cgmath::conv::array4x4;
-use glium;
-use glium::glutin::event::{ ElementState, VirtualKeyCode, WindowEvent };
+use winit::event::{ ElementState, WindowEvent };
+use winit::keyboard::{KeyCode, PhysicalKey};
 use std::f32;
 use std::f32::consts::PI;
 use crate::support::vec3::Vec3;
@@ -178,23 +178,23 @@ impl CameraState {
                 self.mouse_x = x;
                 self.mouse_y = y;
             }
-            WindowEvent::KeyboardInput { input, .. } => {
-                let pressed = input.state == ElementState::Pressed;
-                let key = match input.virtual_keycode {
-                    Some(key) => key,
-                    None => return,
+            WindowEvent::KeyboardInput { event, .. } => {
+                let pressed = event.state == ElementState::Pressed;
+                let key = match event.physical_key {
+                    PhysicalKey::Code(key) => key,
+                    PhysicalKey::Unidentified(_) => return,
                 };
                 match key {
-                    VirtualKeyCode::Left => self.moving_left = pressed,
-                    VirtualKeyCode::Right => self.moving_right = pressed,
-                    VirtualKeyCode::Up => self.moving_up = pressed,
-                    VirtualKeyCode::Down => self.moving_down = pressed,
-                    VirtualKeyCode::W => self.moving_forward = pressed,
-                    VirtualKeyCode::S => self.moving_backward = pressed,
-                    VirtualKeyCode::A => self.turning_left = pressed,
-                    VirtualKeyCode::D => self.turning_right = pressed,
-                    VirtualKeyCode::R => self.turning_up = pressed,
-                    VirtualKeyCode::F => self.turning_down = pressed,
+                    KeyCode::ArrowLeft => self.moving_left = pressed,
+                    KeyCode::ArrowRight => self.moving_right = pressed,
+                    KeyCode::ArrowUp => self.moving_up = pressed,
+                    KeyCode::ArrowDown => self.moving_down = pressed,
+                    KeyCode::KeyW => self.moving_forward = pressed,
+                    KeyCode::KeyS => self.moving_backward = pressed,
+                    KeyCode::KeyA => self.turning_left = pressed,
+                    KeyCode::KeyD => self.turning_right = pressed,
+                    KeyCode::KeyR => self.turning_up = pressed,
+                    KeyCode::KeyF => self.turning_down = pressed,
                     _ => (),
                 }
             },

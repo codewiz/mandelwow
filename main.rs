@@ -1,17 +1,22 @@
+use crate::Display;
 use cgmath::conv::array4x4;
 use cgmath::{Euler, Matrix4, Rad, SquareMatrix, Vector3, Vector4, Zero};
-use glium::glutin::event::{self, Event, VirtualKeyCode, WindowEvent};
-use glium::glutin::event_loop::ControlFlow;
-use glium::{uniform, Display, Program, Surface};
-use instant::Duration;
+use glium::{uniform, Program, Surface};
+use glutin::context::NotCurrentGlContext;
+use glutin::display::{GlDisplay, GetGlDisplay};
+use glutin::surface::GlSurface;
 use mandelwow_lib::*;
 use std::f32::consts::PI;
+use std::num::NonZeroU32;
 use std::rc::Rc;
+use winit::event::{ ElementState, Event, WindowEvent };
+use winit::keyboard::{KeyCode, PhysicalKey};
+use raw_window_handle::HasRawWindowHandle;
 
 #[cfg(target_os = "emscripten")]
 use std::os::raw::{c_int, c_void};
 
-fn gl_info(display: &glium::Display) {
+fn gl_info(display: &Display) {
     if cfg!(feature = "logging") {
         let version = *display.get_opengl_version();
         let api = match version {
@@ -46,7 +51,7 @@ struct World {
 }
 
 impl World {
-    pub fn new(display: &glium::Display) -> World {
+    pub fn new(display: &Display) -> World {
         let mandelwow_program = Rc::new(mandelwow::program(display));
         let bounding_box_program = Rc::new(bounding_box::solid_fill_program(display));
         let shaded_program = Rc::new(shaded_cube::shaded_program(display));
@@ -113,7 +118,7 @@ impl World {
         //println!("t={} w={:?} camera={:?}", t, w, camera.get_pos());
 
         let mut frame = display.draw();
-        frame.clear_color_and_depth((0.0, 0.0, 0.0, 1.0), 1.0);
+        frame.clear_color_and_depth((0.1, 0.1, 0.1, 1.0), 1.0);
 
         let rotation = Matrix4::from(Euler {
             x: Rad(t.sin() / 3.),
@@ -225,40 +230,45 @@ where
     support::start_loop(callback);
 }
 
-//extern crate gleam;
-
-/*
-extern "C" {
-    fn emscripten_GetProcAddress(
-        name: *const ::std::os::raw::c_char,
-    ) -> *const ::std::os::raw::c_void;
-}
-*/
-
 fn main() {
-    /*
-    let gl = gleam::gl::GlesFns::load_with(|addr| {
-            let addr = std::ffi::CString::new(addr).unwrap();
-            emscripten_GetProcAddress(addr.into_raw() as *const _) as *const _
-        });
-    gl.glGetInternalformativ(0, 0, 0, 0, 0);
-    */
-
     let mut soundplayer = sound::start();
 
-    let event_loop = glutin::event_loop::EventLoop::new();
-    let window = glutin::window::WindowBuilder::new()
-        //.with_dimensions(1280, 720)
-        .with_title("MandelWow");
-    let context = glutin::ContextBuilder::new()
-        //.with_gl_profile(glutin::GlProfile::Core)
-        //.with_gl(glutin::GlRequest::Specific(glutin::Api::WebGl, (2, 0)))
-        .with_gl(glutin::GlRequest::Specific(glutin::Api::OpenGlEs, (3, 2)))
-        //.with_depth_buffer(24)
-        //.with_pixel_format(30, 2)
-        .with_vsync(true);
+    let event_loop = winit::event_loop::EventLoopBuilder::new()
+        .build()
+        .expect("event loop building");
 
-    let display = glium::Display::new(window, context, &event_loop).unwrap();
+    let window_builder = winit::window::WindowBuilder::new()
+        .with_title("MandelWow")
+        //.with_dimensions(1280, 720)
+        .with_visible(true);
+    let config_template_builder = glutin::config::ConfigTemplateBuilder::new();
+    let display_builder = glutin_winit::DisplayBuilder::new().with_window_builder(Some(window_builder));
+
+    let (window, gl_config) = display_builder
+        .build(&event_loop, config_template_builder, |mut configs| {
+            // Just use the first configuration since we don't have any special preferences here
+            configs.next().unwrap()
+        })
+        .unwrap();
+    let window = window.unwrap();
+    let raw_window_handle = window.raw_window_handle();
+    let context_attributes = glutin::context::ContextAttributesBuilder::new()
+        .with_context_api(glutin::context::ContextApi::Gles(None))
+        .build(Some(raw_window_handle));
+    let not_current_gl_context = unsafe { gl_config.display().create_context(&gl_config, &context_attributes).unwrap() };
+
+    // Determine our framebuffer size based on the window size, or default to 800x600 if it's invisible
+    let (width, height) = window.inner_size().into();
+    let attrs = glutin::surface::SurfaceAttributesBuilder::<glutin::surface::WindowSurface>::new().build(
+        raw_window_handle,
+        NonZeroU32::new(width).unwrap(),
+        NonZeroU32::new(height).unwrap(),
+    );
+
+    let surface = unsafe { gl_config.display().create_window_surface(&gl_config, &attrs).unwrap() };
+    let gl_context = not_current_gl_context.make_current(&surface).unwrap();
+    let display = Display::from_context_surface(gl_context, surface).unwrap();
+
     gl_info(&display);
     let mut world = World::new(&display);
 
@@ -266,7 +276,7 @@ fn main() {
     let mut camera = support::camera::CameraState::new();
     let mut fullscreen = false;
 
-    event_loop.run(move |event, _, control_flow| {
+    let result = event_loop.run(move |event, window_target| {
         let t = timer.t;
         let new_hit = sound::hit_event(&mut soundplayer);
         if new_hit > world.last_hit {
@@ -276,48 +286,40 @@ fn main() {
 
         camera.update();
 
-        *control_flow = ControlFlow::WaitUntil(timer.now + Duration::from_nanos(16_666_667));
         match event {
-            Event::MainEventsCleared => {
+            Event::AboutToWait => {
                 timer.update();
                 world.draw_frame(&display, &camera, t);
-            }
-            Event::NewEvents(cause) => {
-                match cause {
-                    event::StartCause::ResumeTimeReached { .. } | event::StartCause::Init => {
-                        // FIXME
-                    }
-                    _ => {}
-                }
+                window.request_redraw();
             }
             Event::WindowEvent { event, .. } => {
                 camera.process_input(&event);
                 match event {
-                    WindowEvent::CloseRequested => *control_flow = ControlFlow::Exit,
-                    WindowEvent::KeyboardInput { input, .. } => {
-                        if input.state == event::ElementState::Pressed {
-                            if let Some(key) = input.virtual_keycode {
+                    WindowEvent::CloseRequested => {
+                        window_target.exit()
+                    }
+                    WindowEvent::KeyboardInput { event, .. } => {
+                        if event.state == ElementState::Pressed {
+                            if let PhysicalKey::Code(key) = event.physical_key {
                                 match key {
-                                    VirtualKeyCode::Escape | VirtualKeyCode::Q => {
-                                        *control_flow = ControlFlow::Exit;
+                                    KeyCode::Escape | KeyCode::KeyQ => {
+                                        window_target.exit()
                                     }
-                                    VirtualKeyCode::B => world.bounding_box_enabled ^= true,
-                                    VirtualKeyCode::P => timer.pause ^= true,
-                                    VirtualKeyCode::PageUp => timer.t += 0.1,
-                                    VirtualKeyCode::PageDown => timer.t -= 0.2,
-                                    VirtualKeyCode::F10 => screenshot::take_screenshot(&display),
-                                    VirtualKeyCode::F11 | VirtualKeyCode::Return => {
+                                    KeyCode::KeyB => world.bounding_box_enabled ^= true,
+                                    KeyCode::KeyP => timer.pause ^= true,
+                                    KeyCode::PageUp => timer.t += 0.1,
+                                    KeyCode::PageDown => timer.t -= 0.2,
+                                    KeyCode::F10 => screenshot::take_screenshot(&display),
+                                    KeyCode::F11 | KeyCode::Enter => {
                                         fullscreen ^= true;
                                         let fs = if fullscreen {
-                                            // let monitor_handle = display.gl_window().window()
-                                            //    .available_monitors().next().unwrap();
-                                            Some(glium::glutin::window::Fullscreen::Borderless(
+                                            Some(winit::window::Fullscreen::Borderless(
                                                 None,
                                             ))
                                         } else {
                                             None
                                         };
-                                        display.gl_window().window().set_fullscreen(fs);
+                                        window.set_fullscreen(fs);
                                     }
                                     _ => (),
                                 }
@@ -330,4 +332,5 @@ fn main() {
             _ => (),
         }
     });
+    result.unwrap();
 }

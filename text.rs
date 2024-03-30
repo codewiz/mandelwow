@@ -1,7 +1,8 @@
+use crate::Display;
 use cgmath::conv::array4x4;
 use cgmath::Matrix4;
 use glium;
-use glium::{Display, Program, Surface, implement_vertex, texture, uniform};
+use glium::{Program, Surface, implement_vertex, texture, uniform};
 use std;
 
 fn gamma<T>(x: T) -> f32
@@ -17,7 +18,7 @@ where
     f32: From<T>,
     T: Copy,
 {
-    [gamma(c[0]), gamma(c[1]), gamma(c[2]), 0.0]
+    [gamma(c[0]), gamma(c[1]), gamma(c[2]), 1.0]
 }
 
 #[cfg(feature = "image")]

@@ -1,5 +1,6 @@
+use crate::Display;
 use glium;
-use glium::{Display, Program, Surface, implement_vertex};
+use glium::{Program, Surface, implement_vertex};
 use glium::index::{IndexBuffer, PrimitiveType};
 use std::rc::Rc;
 
