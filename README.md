@@ -1,5 +1,7 @@
 # MandelWow
 
+![screenshot](screenshot.png)
+
 ## Overview
 
 MandelWow is a generalized version of Mandelbrot & Julia in which both C and Z0 vary in a 4-dimensional space.
@@ -10,12 +12,11 @@ I wrote this demo to learn Rust & basic GLSL. Mind the mess.
 
 ## Requirements
 
-The native binary requires OpenGL 3.1. Should perform well on reasonably modern
-hardware. Tested on:
+The native binary requires OpenGL ES 3.2. Should perform well on reasonably modern hardware.
+Tested on:
 
- * Linux with NVidia GTX 970 (Mesa 17.1 Nouveau driver)
- * Linux with Intel HD Graphics 4000 (Ivy Bridge)
- * Windows 10 with NVidia GTX 970
+ * Linux with Radeon RX 7900 XT (Mesa 24)
+ * Linux with Intel integrated graphics (Raptor Lake)
  * The asmjs and WebAssembly build works on Chromium 57 and Firefox 53
 
 ## Building from source
@@ -32,6 +33,8 @@ cargo run --release
 ```
 
 ### Windows
+
+NOTE: Untested and probably broken
 
 Mandelwow depends on [libxm](https://github.com/nukep/libxm-rs) and [SDL2](https://github.com/AngryLawyer/rust-sdl2) for sound.
 Both are tricky to build using Rust's MSVC toolchain because they assume GCC, so I recommend using the GNU toolchain instead.
@@ -62,6 +65,8 @@ I followed these steps to build a native Windows binary:
   ```
 
 ### WebAssembly / asm.js
+
+NOTE: Currently broken, see https://github.com/glium/glium/issues/1985
 
 Install emsdk:
 
