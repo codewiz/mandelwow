@@ -1,5 +1,4 @@
 use libxm::XMContext;
-use sdl2;
 use sdl2::audio::{AudioCallback, AudioDevice, AudioSpecDesired};
 use std::fs::File;
 use std::io::Read;

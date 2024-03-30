@@ -1,4 +1,3 @@
-use crate::Display;
 use cgmath::conv::array4x4;
 use cgmath::{Euler, Matrix4, Rad, SquareMatrix, Vector3, Vector4, Zero};
 use glium::{uniform, Program, Surface};

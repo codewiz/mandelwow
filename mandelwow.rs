@@ -2,7 +2,6 @@
 
 use crate::Display;
 use crate::cube::Cube;
-use glium;
 use glium::index::PrimitiveType;
 use glium::{Program, Surface, implement_vertex, uniform};
 use crate::support;

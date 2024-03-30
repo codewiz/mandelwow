@@ -1,9 +1,6 @@
 use std::time::{Duration, Instant};
 
 #[cfg(feature = "editor")]
-use rust_rocket;
-
-#[cfg(feature = "editor")]
 type Rocket = rust_rocket::client::RocketClient;
 
 #[cfg(not(feature = "editor"))]
@@ -103,25 +100,22 @@ impl Timer {
     fn poll_rocket(&mut self) {
         use rust_rocket::client::Event;
 
-        match self.rocket {
-            Some(ref mut rocket) => {
-                let current_row = (self.t * BPS) as u32;
-                if let Some(event) = rocket.poll_events().unwrap() {
-                    match event {
-                        Event::SetRow(row) => {
-                            println!("SetRow (row: {:?})", row);
-                            self.t = row as f32 / BPS;
-                        }
-                        Event::Pause(_) => {
-                            let track1 = rocket.get_track_mut("test").unwrap();
-                            println!("Pause (value: {:?}) (row: {:?})", track1.get_value(current_row as f32), current_row);
-                        }
-                        _ => (),
+        if let Some(ref mut rocket) = self.rocket {
+            let current_row = (self.t * BPS) as u32;
+            if let Some(event) = rocket.poll_events().unwrap() {
+                match event {
+                    Event::SetRow(row) => {
+                        println!("SetRow (row: {:?})", row);
+                        self.t = row as f32 / BPS;
                     }
-                    println!("{:?}", event);
+                    Event::Pause(_) => {
+                        let track1 = rocket.get_track_mut("test").unwrap();
+                        println!("Pause (value: {:?}) (row: {:?})", track1.get_value(current_row as f32), current_row);
+                    }
+                    _ => (),
                 }
+                println!("{:?}", event);
             }
-            None => ()
         }
     }
 }
