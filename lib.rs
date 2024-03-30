@@ -1,8 +1,8 @@
 pub mod bounding_box;
 pub mod cube;
 pub mod mandelwow;
-pub mod shaded_cube;
 pub mod screenshot;
+pub mod shaded_cube;
 pub mod sound;
 pub mod support;
 pub mod text;

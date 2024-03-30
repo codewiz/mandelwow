@@ -1,7 +1,7 @@
 use crate::Display;
 use cgmath::conv::array4x4;
 use cgmath::Matrix4;
-use glium::{Program, Surface, implement_vertex, texture, uniform};
+use glium::{implement_vertex, texture, uniform, Program, Surface};
 
 fn gamma<T>(x: T) -> f32
 where
@@ -24,8 +24,9 @@ fn c64_font() -> (u32, u32, Vec<u8>) {
     let image = image::load_from_memory_with_format(
         &include_bytes!("textures/c64-font.png")[..],
         image::PNG,
-    ).unwrap()
-        .to_luma();
+    )
+    .unwrap()
+    .to_luma();
     let (w, h) = image.dimensions();
     (w, h, image.into_raw())
 }
@@ -72,7 +73,8 @@ impl Text {
             image,
             glium::texture::UncompressedFloatFormat::U8,
             glium::texture::MipmapsOption::NoMipmap,
-        ).unwrap();
+        )
+        .unwrap();
 
         // building the vertex buffer, which contains all the vertices that we will draw
         let vertex_buffer = {
@@ -96,14 +98,16 @@ impl Text {
                         tex_coords: [1.0, 1.0],
                     },
                 ],
-            ).unwrap()
+            )
+            .unwrap()
         };
 
         let index_buffer = glium::IndexBuffer::new(
             display,
             glium::index::PrimitiveType::TriangleStrip,
             &[1_u16, 2, 0, 3],
-        ).unwrap();
+        )
+        .unwrap();
 
         let params = glium::DrawParameters {
             depth: glium::Depth {
@@ -124,9 +128,14 @@ impl Text {
         }
     }
 
-    pub fn draw(&self, frame: &mut glium::Frame, c: char, model: &Matrix4<f32>, perspview: &[[f32; 4]; 4]) {
-        let uniforms =
-            uniform! {
+    pub fn draw(
+        &self,
+        frame: &mut glium::Frame,
+        c: char,
+        model: &Matrix4<f32>,
+        perspview: &[[f32; 4]; 4],
+    ) {
+        let uniforms = uniform! {
             model: array4x4(*model),
             perspview: *perspview,
             tex: self.tex.sampled()

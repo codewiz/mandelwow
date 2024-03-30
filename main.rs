@@ -2,14 +2,14 @@ use cgmath::conv::array4x4;
 use cgmath::{Euler, Matrix4, Rad, SquareMatrix, Vector3, Vector4, Zero};
 use glium::{uniform, Program, Surface};
 use glutin::context::NotCurrentGlContext;
-use glutin::display::{GlDisplay, GetGlDisplay};
+use glutin::display::{GetGlDisplay, GlDisplay};
 use mandelwow_lib::*;
+use raw_window_handle::HasRawWindowHandle;
 use std::f32::consts::PI;
 use std::num::NonZeroU32;
 use std::rc::Rc;
-use winit::event::{ ElementState, Event, WindowEvent };
+use winit::event::{ElementState, Event, WindowEvent};
 use winit::keyboard::{KeyCode, PhysicalKey};
-use raw_window_handle::HasRawWindowHandle;
 
 #[cfg(target_os = "emscripten")]
 use std::os::raw::{c_int, c_void};
@@ -240,7 +240,8 @@ fn main() {
         //.with_dimensions(1280, 720)
         .with_visible(true);
     let config_template_builder = glutin::config::ConfigTemplateBuilder::new();
-    let display_builder = glutin_winit::DisplayBuilder::new().with_window_builder(Some(window_builder));
+    let display_builder =
+        glutin_winit::DisplayBuilder::new().with_window_builder(Some(window_builder));
 
     let (window, gl_config) = display_builder
         .build(&event_loop, config_template_builder, |mut configs| {
@@ -253,17 +254,28 @@ fn main() {
     let context_attributes = glutin::context::ContextAttributesBuilder::new()
         .with_context_api(glutin::context::ContextApi::Gles(None))
         .build(Some(raw_window_handle));
-    let not_current_gl_context = unsafe { gl_config.display().create_context(&gl_config, &context_attributes).unwrap() };
+    let not_current_gl_context = unsafe {
+        gl_config
+            .display()
+            .create_context(&gl_config, &context_attributes)
+            .unwrap()
+    };
 
     // Determine our framebuffer size based on the window size, or default to 800x600 if it's invisible
     let (width, height) = window.inner_size().into();
-    let attrs = glutin::surface::SurfaceAttributesBuilder::<glutin::surface::WindowSurface>::new().build(
-        raw_window_handle,
-        NonZeroU32::new(width).unwrap(),
-        NonZeroU32::new(height).unwrap(),
-    );
+    let attrs = glutin::surface::SurfaceAttributesBuilder::<glutin::surface::WindowSurface>::new()
+        .build(
+            raw_window_handle,
+            NonZeroU32::new(width).unwrap(),
+            NonZeroU32::new(height).unwrap(),
+        );
 
-    let surface = unsafe { gl_config.display().create_window_surface(&gl_config, &attrs).unwrap() };
+    let surface = unsafe {
+        gl_config
+            .display()
+            .create_window_surface(&gl_config, &attrs)
+            .unwrap()
+    };
     let gl_context = not_current_gl_context.make_current(&surface).unwrap();
     let display = Display::from_context_surface(gl_context, surface).unwrap();
 
@@ -293,16 +305,12 @@ fn main() {
             Event::WindowEvent { event, .. } => {
                 camera.process_input(&event);
                 match event {
-                    WindowEvent::CloseRequested => {
-                        window_target.exit()
-                    }
+                    WindowEvent::CloseRequested => window_target.exit(),
                     WindowEvent::KeyboardInput { event, .. } => {
                         if event.state == ElementState::Pressed {
                             if let PhysicalKey::Code(key) = event.physical_key {
                                 match key {
-                                    KeyCode::Escape | KeyCode::KeyQ => {
-                                        window_target.exit()
-                                    }
+                                    KeyCode::Escape | KeyCode::KeyQ => window_target.exit(),
                                     KeyCode::KeyB => world.bounding_box_enabled ^= true,
                                     KeyCode::KeyP => timer.pause ^= true,
                                     KeyCode::PageUp => timer.t += 0.1,
@@ -311,9 +319,7 @@ fn main() {
                                     KeyCode::F11 | KeyCode::Enter => {
                                         fullscreen ^= true;
                                         let fs = if fullscreen {
-                                            Some(winit::window::Fullscreen::Borderless(
-                                                None,
-                                            ))
+                                            Some(winit::window::Fullscreen::Borderless(None))
                                         } else {
                                             None
                                         };

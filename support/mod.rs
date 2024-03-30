@@ -8,11 +8,14 @@ pub enum Action {
     Continue,
 }
 
-pub fn start_loop<F>(mut callback: F) where F: FnMut() -> Action {
+pub fn start_loop<F>(mut callback: F)
+where
+    F: FnMut() -> Action,
+{
     loop {
         match callback() {
             Action::Stop => break,
-            Action::Continue => ()
+            Action::Continue => (),
         };
     }
 }

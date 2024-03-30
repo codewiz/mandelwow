@@ -1,9 +1,9 @@
 use std::f32;
 use std::ops::Add;
 use std::ops::AddAssign;
+use std::ops::Mul;
 use std::ops::Sub;
 use std::ops::SubAssign;
-use std::ops::Mul;
 
 #[derive(Default, PartialEq, Debug, Clone, Copy)]
 pub struct Vec3(pub f32, pub f32, pub f32);

@@ -13,6 +13,13 @@ pub struct Cube {
 // Returns a unit Cube centered in the origin.
 impl Default for Cube {
     fn default() -> Cube {
-        Cube { xmin: -0.5, ymin: -0.5, zmin: -0.5, xmax: 0.5, ymax: 0.5, zmax: 0.5f32 }
+        Cube {
+            xmin: -0.5,
+            ymin: -0.5,
+            zmin: -0.5,
+            xmax: 0.5,
+            ymax: 0.5,
+            zmax: 0.5f32,
+        }
     }
 }

@@ -11,11 +11,14 @@ const BPS: f32 = 10.0;
 
 #[derive(Debug)]
 pub struct Timer {
-    pub t: f32,          /// Simulation time (starts from 0 and does not advance while on pause).
-    pub now: Instant,    /// Wall time, use instead of Instant::now() for frame-consistent time.
-    prev_time: Instant,  /// Time of previous frame.
-    frame: u32,          /// Frame count, starts from 0 and does not increment while on pause.
-
+    pub t: f32,
+    /// Simulation time (starts from 0 and does not advance while on pause).
+    pub now: Instant,
+    /// Wall time, use instead of Instant::now() for frame-consistent time.
+    prev_time: Instant,
+    /// Time of previous frame.
+    frame: u32,
+    /// Frame count, starts from 0 and does not increment while on pause.
     last_report_time: Instant,
     last_report_frame: u32,
 
@@ -75,18 +78,23 @@ impl Timer {
 
     #[cfg(feature = "logging")]
     fn report(&self, now: Instant) {
-        fn millis(d : Duration) -> f32 {
+        fn millis(d: Duration) -> f32 {
             d.as_secs() as f32 * 1e3 + d.subsec_nanos() as f32 / 1e6
         }
         let frames_done = self.frame - self.last_report_frame;
         let fps = frames_done as f32 / (now - self.last_report_time).as_secs() as f32;
         let avg_draw_time = millis(self.accum_draw_time / frames_done);
         let avg_idle_time = millis(self.accum_idle_time / frames_done);
-        println!("fps={:.1} draw={:.1}ms idle={:.1}ms", fps, avg_draw_time, avg_idle_time);
+        println!(
+            "fps={:.1} draw={:.1}ms idle={:.1}ms",
+            fps, avg_draw_time, avg_idle_time
+        );
     }
 
     #[cfg(not(feature = "editor"))]
-    fn init_rocket() -> Option<Rocket> { None }
+    fn init_rocket() -> Option<Rocket> {
+        None
+    }
 
     #[cfg(not(feature = "editor"))]
     fn poll_rocket(&mut self) {}
@@ -110,7 +118,11 @@ impl Timer {
                     }
                     Event::Pause(_) => {
                         let track1 = rocket.get_track_mut("test").unwrap();
-                        println!("Pause (value: {:?}) (row: {:?})", track1.get_value(current_row as f32), current_row);
+                        println!(
+                            "Pause (value: {:?}) (row: {:?})",
+                            track1.get_value(current_row as f32),
+                            current_row
+                        );
                     }
                     _ => (),
                 }
