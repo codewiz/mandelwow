@@ -1,6 +1,7 @@
 # Make sure CI fails on all warnings, including Clippy lints
 variables:
   RUSTFLAGS: "-Dwarnings"
+  GIT_SUBMODULE_STRATEGY: recursive
 
 clippy_check:
   image: rust:latest
