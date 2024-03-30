@@ -101,11 +101,11 @@ fn mandel<U>(display: &Display,
         ..Default::default()
     };
 
-    frame.draw(&vb, &indices, program, uniforms, &params).unwrap();
+    frame.draw(&vb, indices, program, uniforms, &params).unwrap();
 }
 
 pub fn draw(display: &Display,
-             mut frame: &mut glium::Frame,
+             frame: &mut glium::Frame,
              program: &Program,
              model: [[f32; 4]; 4],
              camera: &support::camera::CameraState,
@@ -129,6 +129,6 @@ pub fn draw(display: &Display,
             perspective: camera.get_perspective(),
         };
 
-        mandel(display, &mut frame, program, &uniforms, bounds, z0);
+        mandel(display, frame, program, &uniforms, bounds, z0);
     }
 }

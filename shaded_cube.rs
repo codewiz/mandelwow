@@ -23,7 +23,7 @@ pub struct ShadedCube {
     indices: IndexBuffer<u16>,
 }
 
-impl<'a> ShadedCube {
+impl ShadedCube {
     pub fn new(display: &Display, program: Rc<Program>) -> ShadedCube {
         //      x--->
         //      4 ──────┐ 5

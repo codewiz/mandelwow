@@ -53,3 +53,7 @@ path = "lib.rs"
 [[bin]]
 name = "mandelwow"
 path = "main.rs"
+
+[lints.clippy]
+redundant_field_names = "allow"
+

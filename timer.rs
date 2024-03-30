@@ -30,6 +30,7 @@ pub struct Timer {
     pub rocket: Option<Rocket>,
 }
 
+#[allow(clippy::new_without_default)]
 impl Timer {
     pub fn new() -> Self {
         let now = Instant::now();

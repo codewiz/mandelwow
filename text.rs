@@ -104,7 +104,7 @@ impl Text {
         let index_buffer = glium::IndexBuffer::new(
             display,
             glium::index::PrimitiveType::TriangleStrip,
-            &[1 as u16, 2, 0, 3],
+            &[1_u16, 2, 0, 3],
         ).unwrap();
 
         let params = glium::DrawParameters {

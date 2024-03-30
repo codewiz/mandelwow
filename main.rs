@@ -4,7 +4,6 @@ use cgmath::{Euler, Matrix4, Rad, SquareMatrix, Vector3, Vector4, Zero};
 use glium::{uniform, Program, Surface};
 use glutin::context::NotCurrentGlContext;
 use glutin::display::{GlDisplay, GetGlDisplay};
-use glutin::surface::GlSurface;
 use mandelwow_lib::*;
 use std::f32::consts::PI;
 use std::num::NonZeroU32;
@@ -173,11 +172,11 @@ impl World {
         }
 
         mandelwow::draw(
-            &display,
+            display,
             &mut frame,
             &self.mandelwow_program,
             model,
-            &camera,
+            camera,
             &self.mandelwow_bounds,
             wow,
         );
