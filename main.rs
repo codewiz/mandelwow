@@ -161,7 +161,7 @@ impl World {
                 let uniforms = uniform! {
                     model: array4x4(model),
                     perspview: perspview,
-                    col: [0., (1. - wave).abs() * 0.5,  wave.abs()],
+                    col: [(1. - wave).abs() * 0.5, 0.2, wave.abs()],
                 };
                 self.shaded_cube.draw(&mut frame, &uniforms);
                 let model = model * text_pos;
@@ -294,6 +294,7 @@ fn main() {
         }
         world.last_hit = new_hit;
 
+        camera.process_input(&event);
         camera.update();
 
         match event {
@@ -302,37 +303,34 @@ fn main() {
                 world.draw_frame(&display, &camera, t);
                 window.request_redraw();
             }
-            Event::WindowEvent { event, .. } => {
-                camera.process_input(&event);
-                match event {
-                    WindowEvent::CloseRequested => window_target.exit(),
-                    WindowEvent::KeyboardInput { event, .. } => {
-                        if event.state == ElementState::Pressed {
-                            if let PhysicalKey::Code(key) = event.physical_key {
-                                match key {
-                                    KeyCode::Escape | KeyCode::KeyQ => window_target.exit(),
-                                    KeyCode::KeyB => world.bounding_box_enabled ^= true,
-                                    KeyCode::KeyP => timer.pause ^= true,
-                                    KeyCode::PageUp => timer.t += 0.1,
-                                    KeyCode::PageDown => timer.t -= 0.2,
-                                    KeyCode::F10 => screenshot::take_screenshot(&display),
-                                    KeyCode::F11 | KeyCode::Enter => {
-                                        fullscreen ^= true;
-                                        let fs = if fullscreen {
-                                            Some(winit::window::Fullscreen::Borderless(None))
-                                        } else {
-                                            None
-                                        };
-                                        window.set_fullscreen(fs);
-                                    }
-                                    _ => (),
+            Event::WindowEvent { event, .. } => match event {
+                WindowEvent::CloseRequested => window_target.exit(),
+                WindowEvent::KeyboardInput { event, .. } => {
+                    if event.state == ElementState::Pressed {
+                        if let PhysicalKey::Code(key) = event.physical_key {
+                            match key {
+                                KeyCode::Escape | KeyCode::KeyQ => window_target.exit(),
+                                KeyCode::KeyB => world.bounding_box_enabled ^= true,
+                                KeyCode::KeyP => timer.pause ^= true,
+                                KeyCode::PageUp => timer.t += 0.1,
+                                KeyCode::PageDown => timer.t -= 0.2,
+                                KeyCode::F10 => screenshot::take_screenshot(&display),
+                                KeyCode::F11 | KeyCode::Enter => {
+                                    fullscreen ^= true;
+                                    let fs = if fullscreen {
+                                        Some(winit::window::Fullscreen::Borderless(None))
+                                    } else {
+                                        None
+                                    };
+                                    window.set_fullscreen(fs);
                                 }
+                                _ => (),
                             }
                         }
                     }
-                    _ => (),
                 }
-            }
+                _ => (),
+            },
             _ => (),
         }
     });

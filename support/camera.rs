@@ -1,6 +1,6 @@
 use cgmath::{Matrix4, Vector4};
 use cgmath::conv::array4x4;
-use winit::event::{ ElementState, WindowEvent };
+use winit::event::{ ElementState, Event, DeviceEvent, WindowEvent };
 use winit::keyboard::{KeyCode, PhysicalKey};
 use std::f32;
 use std::f32::consts::PI;
@@ -24,10 +24,8 @@ pub struct CameraState {
     turning_down: bool,
     turning_right: bool,
 
-    mouse_x: i32,
-    mouse_y: i32,
-    rel_x: i32,
-    rel_y: i32,
+    rel_x: f32,
+    rel_y: f32,
 }
 
 impl CameraState {
@@ -36,8 +34,6 @@ impl CameraState {
             aspect: 1280.0 / 720.0,
             pos: Vec3(0.0, 0.0, 0.0),
             dir: Vec3(0.0, 0.0, -1.0),
-            mouse_x: -1,
-            mouse_y: -1,
             .. Default::default()
         }
     }
@@ -147,38 +143,29 @@ impl CameraState {
             self.pos -= f * walk_speed;
         }
 
-        if self.turning_left { self.rel_x -= 8; }
-        if self.turning_right { self.rel_x += 8; }
-        if self.turning_up { self.rel_y -= 2; }
-        if self.turning_down { self.rel_y += 2; }
-        let vx = -pan_speed * self.rel_x as f32;
-        let vy = -pan_speed * self.rel_y as f32;
+        if self.turning_left { self.rel_x -= 8.; }
+        if self.turning_right { self.rel_x += 8.; }
+        if self.turning_up { self.rel_y -= 2.; }
+        if self.turning_down { self.rel_y += 2.; }
+        let vx = -pan_speed * self.rel_x;
+        let vy = -pan_speed * self.rel_y;
         self.dir = Vec3(f.0 * vx.cos() + f.2 * vx.sin(),
                         f.1 * vy.cos() - f.2 * vy.sin(),
                         f.1 * vy.sin() - f.0 * vx.sin() + f.2 * vx.cos() * vy.cos());
-        self.rel_x = 0;
-        self.rel_y = 0;
+        self.rel_x = 0.;
+        self.rel_y = 0.;
 
         //println!("camera_pos = {:?}", self.pos);
         //println!("camera_dir = {:?}", self.dir);
     }
 
-    pub fn process_input(&mut self, event: &WindowEvent) {
+    pub fn process_input(&mut self, event: &Event<()>) {
         //println!("camera event={:?}", event);
         match event {
-            WindowEvent::CursorMoved { position, .. }  => {
-                let (x, y) = (position.x as i32, position.y as i32);
-                if self.mouse_x == -1 {
-                    // Set initial absolute position.
-                    self.mouse_x = x;
-                    self.mouse_y = y;
-                }
-                self.rel_x += x - self.mouse_x;
-                self.rel_y += y - self.mouse_y;
-                self.mouse_x = x;
-                self.mouse_y = y;
+            Event::DeviceEvent { event: DeviceEvent::MouseMotion { delta } , .. } => {
+                (self.rel_x, self.rel_y) = (delta.0 as f32, delta.1 as f32);
             }
-            WindowEvent::KeyboardInput { event, .. } => {
+            Event::WindowEvent { event: WindowEvent::KeyboardInput { event, .. }, .. } => {
                 let pressed = event.state == ElementState::Pressed;
                 let key = match event.physical_key {
                     PhysicalKey::Code(key) => key,
@@ -197,7 +184,7 @@ impl CameraState {
                     KeyCode::KeyF => self.turning_down = pressed,
                     _ => (),
                 }
-            },
+            }
             _ => (),
         }
     }
