@@ -251,9 +251,19 @@ fn main() {
         .unwrap();
     let window = window.unwrap();
     let raw_window_handle = window.raw_window_handle();
-    let context_attributes = glutin::context::ContextAttributesBuilder::new()
-        .with_context_api(glutin::context::ContextApi::Gles(None))
-        .build(Some(raw_window_handle));
+    let context_attributes = glutin::context::ContextAttributesBuilder::new();
+    // macOS has no OpenGL ES; use a desktop core profile instead. The shaders
+    // are adapted to it at load time (see shaders.rs).
+    #[cfg(target_os = "macos")]
+    let context_attributes = context_attributes
+        .with_profile(glutin::context::GlProfile::Core)
+        .with_context_api(glutin::context::ContextApi::OpenGl(Some(
+            glutin::context::Version::new(3, 3),
+        )));
+    #[cfg(not(target_os = "macos"))]
+    let context_attributes =
+        context_attributes.with_context_api(glutin::context::ContextApi::Gles(None));
+    let context_attributes = context_attributes.build(Some(raw_window_handle));
     let not_current_gl_context = unsafe {
         gl_config
             .display()

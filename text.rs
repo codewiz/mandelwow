@@ -41,7 +41,7 @@ pub fn text_program(display: &Display) -> Program {
     //load_program(display, "shaders/text.vert", "shaders/text.frag");
     let vertex_shader_src = include_str!("shaders/text.vert");
     let fragment_shader_src = include_str!("shaders/text.frag");
-    Program::from_source(display, vertex_shader_src, fragment_shader_src, None).unwrap()
+    crate::shaders::load_program(display, vertex_shader_src, fragment_shader_src)
 }
 
 #[derive(Copy, Clone)]

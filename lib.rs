@@ -3,6 +3,7 @@ pub mod cube;
 pub mod mandelwow;
 pub mod screenshot;
 pub mod shaded_cube;
+pub mod shaders;
 pub mod sound;
 pub mod support;
 pub mod text;
