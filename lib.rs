@@ -2,6 +2,7 @@ pub mod bounding_box;
 pub mod cube;
 pub mod mandelwow;
 pub mod shaded_cube;
+pub mod shaders;
 pub mod screenshot;
 pub mod sound;
 pub mod support;

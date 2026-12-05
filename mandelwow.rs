@@ -28,11 +28,11 @@ fn mand(cx: f32, cy: f32) -> [f32; 3] {
 */
 
 pub fn program(display: &Display) -> Program {
-    Program::from_source(
-            display,
-            include_str!("shaders/mandelwow.vert"),
-            include_str!("shaders/mandelwow.frag"), None)
-        .unwrap()
+    crate::shaders::load_program(
+        display,
+        include_str!("shaders/mandelwow.vert"),
+        include_str!("shaders/mandelwow.frag"),
+    )
 }
 
 fn mandel<U>(display: &Display,

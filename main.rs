@@ -258,15 +258,21 @@ fn main() {
         //.with_dimensions(1280, 720)
         .with_title("MandelWow");
     let context = glutin::ContextBuilder::new()
-        //.with_gl_profile(glutin::GlProfile::Core)
         //.with_gl(glutin::GlRequest::Specific(glutin::Api::WebGl, (2, 0)))
-        .with_gl(glutin::GlRequest::Specific(
-            glutin::Api::OpenGlEs,
-            (3, 0),
-        ))
         //.with_gl(glutin::GlRequest::Specific(glutin::Api::OpenGl, (4, 0)))
         //.with_depth_buffer(24)
         .with_vsync(true);
+    // macOS has no OpenGL ES; use a desktop core profile instead. The shaders
+    // are adapted to it at load time (see shaders.rs).
+    #[cfg(target_os = "macos")]
+    let context = context
+        .with_gl_profile(glutin::GlProfile::Core)
+        .with_gl(glutin::GlRequest::Specific(glutin::Api::OpenGl, (3, 3)));
+    #[cfg(not(target_os = "macos"))]
+    let context = context.with_gl(glutin::GlRequest::Specific(
+        glutin::Api::OpenGlEs,
+        (3, 0),
+    ));
 
     let display = glium::Display::new(window, context, &event_loop).unwrap();
     gl_info(&display);
