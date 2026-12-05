@@ -6,6 +6,9 @@ version = "0.7.0"
 authors = ["Bernie Innocenti <bernie@codewiz.org>"]
 license = "GPL-3.0+"
 edition = '2018'
+# Resolver v2 keeps target-specific dependency features (like the macOS-only
+# sdl2 "use-pkgconfig" below) from leaking into builds for other targets.
+resolver = "2"
 
 [profile.release]
 lto = true
@@ -24,6 +27,11 @@ libxm = "1.0.0"
 rust-rocket = { path = "rust-rocket", optional = true }
 rand = "*"
 sdl2 = "*"
+
+# Homebrew installs SDL2 outside the default linker search path
+# (/opt/homebrew/lib on Apple Silicon), so let pkg-config locate it.
+[target.'cfg(target_os = "macos")'.dependencies]
+sdl2 = { version = "*", features = ["use-pkgconfig"] }
 
 [features]
 default = ["image", "logging"]
