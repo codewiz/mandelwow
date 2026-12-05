@@ -62,7 +62,11 @@ pub fn start() -> SoundPlayer {
 
 pub fn hit_event(player: &mut SoundPlayer) -> f32 {
     use std::ops::Deref;
-    let audio_device_lock = player.device.as_mut().unwrap().lock();
+    let device = match player.device.as_mut() {
+        Some(device) => device,
+        None => return 0.0, // no music loaded
+    };
+    let audio_device_lock = device.lock();
     let xm_callback = audio_device_lock.deref();
     let xm = &xm_callback.xm;
     let n_samples = xm.latest_trigger_of_instrument(0x1D);
