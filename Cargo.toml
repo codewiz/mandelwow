@@ -24,6 +24,11 @@ instant = { version = "0.1", features = ["wasm-bindgen"] }
 rust-rocket = { path = "rust-rocket", optional = true }
 rand = "*"
 
+# Homebrew installs SDL2 outside the default linker search path
+# (/opt/homebrew/lib on Apple Silicon), so let pkg-config locate it.
+[target.'cfg(target_os = "macos")'.dependencies]
+sdl2 = { version = "*", features = ["use-pkgconfig"] }
+
 [features]
 default = ["image", "logging"]
 min = []
