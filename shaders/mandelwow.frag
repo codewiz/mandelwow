@@ -11,7 +11,7 @@ void main() {
     for (int iter = maxiter; iter > 0; iter--) {
         float zx2 = zx * zx;
         float zy2 = zy * zy;
-        if (zx2 * zy2 > 4.0) {
+        if (zx2 + zy2 > 4.0) {
           float index = float(iter) / float(maxiter);
           color = vec4(index, 0.1, 1.0 - index / 2.0, 0.8 - index * index);
           return;
