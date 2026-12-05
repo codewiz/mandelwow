@@ -4,12 +4,15 @@ use glium::{uniform, Program, Surface};
 use glutin::context::NotCurrentGlContext;
 use glutin::display::{GetGlDisplay, GlDisplay};
 use mandelwow_lib::*;
-use raw_window_handle::HasRawWindowHandle;
+use raw_window_handle::HasWindowHandle;
 use std::f32::consts::PI;
 use std::num::NonZeroU32;
 use std::rc::Rc;
-use winit::event::{ElementState, Event, WindowEvent};
+use winit::application::ApplicationHandler;
+use winit::event::{DeviceEvent, DeviceId, ElementState, StartCause, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::{Window, WindowId};
 
 #[cfg(target_os = "emscripten")]
 use std::os::raw::{c_int, c_void};
@@ -228,121 +231,177 @@ where
     support::start_loop(callback);
 }
 
-fn main() {
-    let mut soundplayer = sound::start();
+// Created in ApplicationHandler::resumed(), as winit 0.30 requires.
+struct Graphics {
+    window: Window,
+    display: Display,
+    world: World,
+}
 
-    let event_loop = winit::event_loop::EventLoopBuilder::new()
-        .build()
-        .expect("event loop building");
+impl Graphics {
+    fn new(event_loop: &ActiveEventLoop) -> Graphics {
+        let window_attributes = Window::default_attributes()
+            .with_title("MandelWow")
+            //.with_inner_size(winit::dpi::LogicalSize::new(1280, 720))
+            .with_visible(true);
+        let config_template_builder = glutin::config::ConfigTemplateBuilder::new();
+        let display_builder =
+            glutin_winit::DisplayBuilder::new().with_window_attributes(Some(window_attributes));
 
-    let window_builder = winit::window::WindowBuilder::new()
-        .with_title("MandelWow")
-        //.with_dimensions(1280, 720)
-        .with_visible(true);
-    let config_template_builder = glutin::config::ConfigTemplateBuilder::new();
-    let display_builder =
-        glutin_winit::DisplayBuilder::new().with_window_builder(Some(window_builder));
+        let (window, gl_config) = display_builder
+            .build(event_loop, config_template_builder, |mut configs| {
+                // Just use the first configuration since we don't have any special preferences here
+                configs.next().unwrap()
+            })
+            .unwrap();
+        let window = window.unwrap();
+        let raw_window_handle = window.window_handle().unwrap().as_raw();
+        let context_attributes = glutin::context::ContextAttributesBuilder::new();
+        // macOS has no OpenGL ES; use a desktop core profile instead. The shaders
+        // are adapted to it at load time (see shaders.rs).
+        #[cfg(target_os = "macos")]
+        let context_attributes = context_attributes
+            .with_profile(glutin::context::GlProfile::Core)
+            .with_context_api(glutin::context::ContextApi::OpenGl(Some(
+                glutin::context::Version::new(3, 3),
+            )));
+        #[cfg(not(target_os = "macos"))]
+        let context_attributes =
+            context_attributes.with_context_api(glutin::context::ContextApi::Gles(None));
+        let context_attributes = context_attributes.build(Some(raw_window_handle));
+        let not_current_gl_context = unsafe {
+            gl_config
+                .display()
+                .create_context(&gl_config, &context_attributes)
+                .unwrap()
+        };
 
-    let (window, gl_config) = display_builder
-        .build(&event_loop, config_template_builder, |mut configs| {
-            // Just use the first configuration since we don't have any special preferences here
-            configs.next().unwrap()
-        })
-        .unwrap();
-    let window = window.unwrap();
-    let raw_window_handle = window.raw_window_handle();
-    let context_attributes = glutin::context::ContextAttributesBuilder::new();
-    // macOS has no OpenGL ES; use a desktop core profile instead. The shaders
-    // are adapted to it at load time (see shaders.rs).
-    #[cfg(target_os = "macos")]
-    let context_attributes = context_attributes
-        .with_profile(glutin::context::GlProfile::Core)
-        .with_context_api(glutin::context::ContextApi::OpenGl(Some(
-            glutin::context::Version::new(3, 3),
-        )));
-    #[cfg(not(target_os = "macos"))]
-    let context_attributes =
-        context_attributes.with_context_api(glutin::context::ContextApi::Gles(None));
-    let context_attributes = context_attributes.build(Some(raw_window_handle));
-    let not_current_gl_context = unsafe {
-        gl_config
-            .display()
-            .create_context(&gl_config, &context_attributes)
-            .unwrap()
-    };
+        let (width, height) = window.inner_size().into();
+        let attrs =
+            glutin::surface::SurfaceAttributesBuilder::<glutin::surface::WindowSurface>::new()
+                .build(
+                    raw_window_handle,
+                    NonZeroU32::new(width).unwrap(),
+                    NonZeroU32::new(height).unwrap(),
+                );
 
-    // Determine our framebuffer size based on the window size, or default to 800x600 if it's invisible
-    let (width, height) = window.inner_size().into();
-    let attrs = glutin::surface::SurfaceAttributesBuilder::<glutin::surface::WindowSurface>::new()
-        .build(
-            raw_window_handle,
-            NonZeroU32::new(width).unwrap(),
-            NonZeroU32::new(height).unwrap(),
-        );
+        let surface = unsafe {
+            gl_config
+                .display()
+                .create_window_surface(&gl_config, &attrs)
+                .unwrap()
+        };
+        let gl_context = not_current_gl_context.make_current(&surface).unwrap();
+        let display = Display::from_context_surface(gl_context, surface).unwrap();
 
-    let surface = unsafe {
-        gl_config
-            .display()
-            .create_window_surface(&gl_config, &attrs)
-            .unwrap()
-    };
-    let gl_context = not_current_gl_context.make_current(&surface).unwrap();
-    let display = Display::from_context_surface(gl_context, surface).unwrap();
+        gl_info(&display);
+        let world = World::new(&display);
 
-    gl_info(&display);
-    let mut world = World::new(&display);
-
-    let mut timer = Timer::new();
-    let mut camera = support::camera::CameraState::new();
-    let mut fullscreen = false;
-
-    let result = event_loop.run(move |event, window_target| {
-        let t = timer.t;
-        let new_hit = sound::hit_event(&mut soundplayer);
-        if new_hit > world.last_hit {
-            world.hit_time = t;
+        Graphics {
+            window,
+            display,
+            world,
         }
-        world.last_hit = new_hit;
+    }
+}
 
-        camera.process_input(&event);
-        camera.update();
+struct App {
+    soundplayer: sound::SoundPlayer,
+    timer: Timer,
+    camera: support::camera::CameraState,
+    fullscreen: bool,
+    graphics: Option<Graphics>,
+}
 
-        match event {
-            Event::AboutToWait => {
-                timer.update();
-                world.draw_frame(&display, &camera, t);
-                window.request_redraw();
+impl App {
+    // Called for every event: the camera moves by a fixed step per update.
+    fn update(&mut self) {
+        if let Some(g) = &mut self.graphics {
+            let new_hit = sound::hit_event(&mut self.soundplayer);
+            if new_hit > g.world.last_hit {
+                g.world.hit_time = self.timer.t;
             }
-            Event::WindowEvent { event, .. } => match event {
-                WindowEvent::CloseRequested => window_target.exit(),
-                WindowEvent::KeyboardInput { event, .. } => {
-                    if event.state == ElementState::Pressed {
-                        if let PhysicalKey::Code(key) = event.physical_key {
-                            match key {
-                                KeyCode::Escape | KeyCode::KeyQ => window_target.exit(),
-                                KeyCode::KeyB => world.bounding_box_enabled ^= true,
-                                KeyCode::KeyP => timer.pause ^= true,
-                                KeyCode::PageUp => timer.t += 0.1,
-                                KeyCode::PageDown => timer.t -= 0.2,
-                                KeyCode::F10 => screenshot::take_screenshot(&display),
-                                KeyCode::F11 | KeyCode::Enter => {
-                                    fullscreen ^= true;
-                                    let fs = if fullscreen {
-                                        Some(winit::window::Fullscreen::Borderless(None))
-                                    } else {
-                                        None
-                                    };
-                                    window.set_fullscreen(fs);
-                                }
-                                _ => (),
-                            }
-                        }
-                    }
-                }
-                _ => (),
-            },
+            g.world.last_hit = new_hit;
+        }
+        self.camera.update();
+    }
+
+    fn key_pressed(&mut self, event_loop: &ActiveEventLoop, key: KeyCode) {
+        let Some(g) = &mut self.graphics else {
+            return;
+        };
+        match key {
+            KeyCode::Escape | KeyCode::KeyQ => event_loop.exit(),
+            KeyCode::KeyB => g.world.bounding_box_enabled ^= true,
+            KeyCode::KeyP => self.timer.pause ^= true,
+            KeyCode::PageUp => self.timer.t += 0.1,
+            KeyCode::PageDown => self.timer.t -= 0.2,
+            KeyCode::F10 => screenshot::take_screenshot(&g.display),
+            KeyCode::F11 | KeyCode::Enter => {
+                self.fullscreen ^= true;
+                let fs = if self.fullscreen {
+                    Some(winit::window::Fullscreen::Borderless(None))
+                } else {
+                    None
+                };
+                g.window.set_fullscreen(fs);
+            }
             _ => (),
         }
-    });
-    result.unwrap();
+    }
+}
+
+impl ApplicationHandler for App {
+    fn new_events(&mut self, _event_loop: &ActiveEventLoop, _cause: StartCause) {
+        self.update();
+    }
+
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.graphics.is_none() {
+            self.graphics = Some(Graphics::new(event_loop));
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        self.camera.process_window_event(&event);
+        self.update();
+
+        match event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                if let PhysicalKey::Code(key) = event.physical_key {
+                    self.key_pressed(event_loop, key);
+                }
+            }
+            _ => (),
+        }
+    }
+
+    fn device_event(&mut self, _event_loop: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
+        self.camera.process_device_event(&event);
+        self.update();
+    }
+
+    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        let t = self.timer.t;
+        self.update();
+        if let Some(g) = &self.graphics {
+            self.timer.update();
+            g.world.draw_frame(&g.display, &self.camera, t);
+            g.window.request_redraw();
+        }
+    }
+}
+
+fn main() {
+    let event_loop = EventLoop::new().expect("event loop building");
+
+    let mut app = App {
+        soundplayer: sound::start(),
+        timer: Timer::new(),
+        camera: support::camera::CameraState::new(),
+        fullscreen: false,
+        graphics: None,
+    };
+    event_loop.run_app(&mut app).unwrap();
 }

@@ -14,11 +14,11 @@ opt-level = 3
 
 [dependencies]
 cgmath = "*"
-glium = "0.34"
-glutin = "0.31"
-glutin-winit = "*"
-winit = "0.29"
-raw-window-handle = "0.5"
+glium = "0.36"
+glutin = "0.32"
+glutin-winit = "0.5"
+winit = "0.30"
+raw-window-handle = "0.6"
 image = { version = "*", features = ["png_codec"], optional = true }
 instant = { version = "0.1", features = ["wasm-bindgen"] }
 rust-rocket = { path = "rust-rocket", optional = true }

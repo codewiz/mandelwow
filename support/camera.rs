@@ -1,6 +1,6 @@
 use cgmath::{Matrix4, Vector4};
 use cgmath::conv::array4x4;
-use winit::event::{ ElementState, Event, DeviceEvent, WindowEvent };
+use winit::event::{ ElementState, DeviceEvent, WindowEvent };
 use winit::keyboard::{KeyCode, PhysicalKey};
 use std::f32;
 use std::f32::consts::PI;
@@ -159,33 +159,32 @@ impl CameraState {
         //println!("camera_dir = {:?}", self.dir);
     }
 
-    pub fn process_input(&mut self, event: &Event<()>) {
-        //println!("camera event={:?}", event);
-        match event {
-            Event::DeviceEvent { event: DeviceEvent::MouseMotion { delta } , .. } => {
-                (self.rel_x, self.rel_y) = (delta.0 as f32, delta.1 as f32);
+    pub fn process_device_event(&mut self, event: &DeviceEvent) {
+        if let DeviceEvent::MouseMotion { delta } = event {
+            (self.rel_x, self.rel_y) = (delta.0 as f32, delta.1 as f32);
+        }
+    }
+
+    pub fn process_window_event(&mut self, event: &WindowEvent) {
+        if let WindowEvent::KeyboardInput { event, .. } = event {
+            let pressed = event.state == ElementState::Pressed;
+            let key = match event.physical_key {
+                PhysicalKey::Code(key) => key,
+                PhysicalKey::Unidentified(_) => return,
+            };
+            match key {
+                KeyCode::ArrowLeft => self.moving_left = pressed,
+                KeyCode::ArrowRight => self.moving_right = pressed,
+                KeyCode::ArrowUp => self.moving_up = pressed,
+                KeyCode::ArrowDown => self.moving_down = pressed,
+                KeyCode::KeyW => self.moving_forward = pressed,
+                KeyCode::KeyS => self.moving_backward = pressed,
+                KeyCode::KeyA => self.turning_left = pressed,
+                KeyCode::KeyD => self.turning_right = pressed,
+                KeyCode::KeyR => self.turning_up = pressed,
+                KeyCode::KeyF => self.turning_down = pressed,
+                _ => (),
             }
-            Event::WindowEvent { event: WindowEvent::KeyboardInput { event, .. }, .. } => {
-                let pressed = event.state == ElementState::Pressed;
-                let key = match event.physical_key {
-                    PhysicalKey::Code(key) => key,
-                    PhysicalKey::Unidentified(_) => return,
-                };
-                match key {
-                    KeyCode::ArrowLeft => self.moving_left = pressed,
-                    KeyCode::ArrowRight => self.moving_right = pressed,
-                    KeyCode::ArrowUp => self.moving_up = pressed,
-                    KeyCode::ArrowDown => self.moving_down = pressed,
-                    KeyCode::KeyW => self.moving_forward = pressed,
-                    KeyCode::KeyS => self.moving_backward = pressed,
-                    KeyCode::KeyA => self.turning_left = pressed,
-                    KeyCode::KeyD => self.turning_right = pressed,
-                    KeyCode::KeyR => self.turning_up = pressed,
-                    KeyCode::KeyF => self.turning_down = pressed,
-                    _ => (),
-                }
-            }
-            _ => (),
         }
     }
 }

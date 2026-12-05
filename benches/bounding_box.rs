@@ -8,9 +8,7 @@ use std::rc::Rc;
 
 #[bench]
 fn bench_bounding_box(b: &mut test::Bencher) {
-    let event_loop = winit::event_loop::EventLoopBuilder::new()
-        .build()
-        .expect("event loop building");
+    let event_loop = winit::event_loop::EventLoop::new().expect("event loop building");
     let (_window, display) = glium::backend::glutin::SimpleWindowBuilder::new().build(&event_loop);
 
     let program = Rc::new(solid_fill_program(&display));
