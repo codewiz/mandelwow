@@ -5,6 +5,8 @@
 MandelWow is a generalized version of Mandelbrot & Julia in which both C and Z0 vary in a 4-dimensional space.
 On each frame we render a 3D slice of the MandelWow, varying the remaining dimension through time.
 
+![MandelWow: a 3D slice of the fractal floating over a C64-font tiled floor](screenshot.png)
+
 I wrote this demo to learn Rust & basic GLSL. Mind the mess.
 
 
